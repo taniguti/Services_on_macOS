@@ -1,0 +1,51 @@
+#!/bin/bash
+
+xsan_usage() {
+    echo "Usage: xsanc list | status
+       xsanc mount VOLUME
+       xsanc unmount VOLUME
+
+Run with sudo to list Xsan volumes or change a mount on this Mac."
+}
+
+xsan_main() {
+    case "${1-help}" in
+        help | -h | --help)
+            xsan_usage
+            return 0
+            ;;
+        list | status)
+            if [ "$#" -ne 1 ]; then
+                xsan_usage >&2
+                return 2
+            fi
+            set -- list
+            ;;
+        mount | unmount)
+            if [[ $# -ne 2 || -z ${2-} || $2 == -* ]]; then
+                xsan_usage >&2
+                return 2
+            fi
+            ;;
+        *)
+            xsan_usage >&2
+            return 2
+            ;;
+    esac
+
+    if ! command -v xsanctl >/dev/null 2>&1; then
+        echo "xsanc: xsanctl not found. Requires macOS Big Sur or later." >&2
+        return 127
+    fi
+    if [ "$(id -u)" != 0 ]; then
+        echo "xsanc: run with sudo." >&2
+        return 1
+    fi
+
+    xsanctl "$@"
+}
+
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    PATH=/usr/bin:/bin:/usr/sbin:/sbin
+    xsan_main "$@"
+fi
